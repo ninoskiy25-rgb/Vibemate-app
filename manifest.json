@@ -1,0 +1,10 @@
+{
+  "name": "Vibemate — Your Offline World",
+  "short_name": "Vibemate",
+  "description": "Save what you love. Watch anywhere.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b0b0d",
+  "theme_color": "#e51924",
+  "orientation": "portrait"
+}

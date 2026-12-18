@@ -1,0 +1,7 @@
+{
+  "editor.formatOnSave": true,
+  "editor.tabSize": 2,
+  "files.eol": "\n",
+  "liveServer.settings.port": 5500,
+  "workbench.colorTheme": "Default Dark Modern"
+}

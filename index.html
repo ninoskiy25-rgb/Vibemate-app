@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0b0d" />
+    <title>Vibemate — Your Offline World</title>
+    <link rel="manifest" href="manifest.json" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles/main.css" />
+  </head>
+  <body class="frame-mode">
+    <!-- Subtle desktop controls outside the phone shell -->
+    <div class="desktop-toolbar" aria-label="Preview controls">
+      <div class="toolbar-brand">
+        <span class="brand-badge brand-badge-sm" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 6.5v11l9.5-5.5L8 6.5z" />
+          </svg>
+        </span>
+        <span>Vibemate Studio Preview</span>
+        <span class="net-pill" id="networkStatusPill">Online</span>
+      </div>
+      <div class="toolbar-actions">
+        <button id="desktopImportBtn" class="toolbar-btn" type="button">+ Import Media</button>
+        <span class="toolbar-sep" aria-hidden="true">·</span>
+        <button id="toggleFrameBtn" class="toolbar-btn" type="button">Full Width</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="phone-shell" id="phoneShell">
+        <div class="phone-notch" aria-hidden="true"></div>
+
+        <div class="app-viewport" id="appViewport">
+          <!-- Top App Header -->
+          <header class="top-header">
+            <button class="brand-lockup" id="brandHomeBtn" type="button" aria-label="Vibemate Home">
+              <span class="brand-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M8.5 6.8v10.4L17.5 12 8.5 6.8z" />
+                </svg>
+              </span>
+              <span class="brand-name">Vibemate</span>
+            </button>
+
+            <div class="header-right">
+              <button
+                class="header-add-btn"
+                id="openImportBtn"
+                type="button"
+                aria-label="Add local video, audio, or URL"
+                title="Import local media or URL"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+                </svg>
+              </button>
+
+              <button class="avatar-btn" id="profileBtn" type="button" aria-label="Account profile VM">
+                <span id="avatarInitials">VM</span>
+              </button>
+            </div>
+          </header>
+
+          <!-- Main Scrollable Content -->
+          <main class="main-scroll" id="mainScroll">
+            <!-- HOME VIEW -->
+            <section class="tab-view active" id="view-home" data-view="home">
+              <div class="hero-block">
+                <p class="hero-eyebrow">YOUR OFFLINE WORLD</p>
+                <h1 class="hero-title">
+                  Save what you love.<br />
+                  <span class="hero-accent">Watch anywhere.</span>
+                </h1>
+              </div>
+
+              <!-- Search Bar -->
+              <form class="search-box" id="searchForm" role="search">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="7"></circle>
+                  <path d="M20 20l-3.5-3.5" stroke-linecap="round"></path>
+                </svg>
+                <input
+                  id="searchInput"
+                  type="search"
+                  placeholder="Search videos, music & creators"
+                  autocomplete="off"
+                  aria-label="Search videos, music and creators"
+                />
+                <button class="search-clear" id="searchClearBtn" type="button" aria-label="Clear search" hidden>
+                  ×
+                </button>
+                <button class="search-submit" type="submit" aria-label="Run search">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M7 17L17 7M9 7h8v8" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+              </form>
+
+              <!-- Category Filter Pills -->
+              <div class="category-row" id="categoryRow" role="tablist" aria-label="Content categories">
+                <button class="cat-pill active" data-category="For you" role="tab" aria-selected="true" type="button">
+                  For you
+                </button>
+                <button class="cat-pill" data-category="Music" role="tab" aria-selected="false" type="button">
+                  Music
+                </button>
+                <button class="cat-pill" data-category="Movies" role="tab" aria-selected="false" type="button">
+                  Movies
+                </button>
+                <button class="cat-pill" data-category="Sports" role="tab" aria-selected="false" type="button">
+                  Sports
+                </button>
+                <button class="cat-pill" data-category="News" role="tab" aria-selected="false" type="button">
+                  News
+                </button>
+              </div>
+
+              <!-- Search Results Banner -->
+              <div class="search-banner" id="searchBanner" hidden>
+                <span id="searchBannerText"></span>
+                <button type="button" id="resetSearchLink">Reset</button>
+              </div>
+
+              <!-- Featured Today -->
+              <section class="section-block" id="featuredSection">
+                <div class="section-header">
+                  <h2>Featured today</h2>
+                  <button class="section-link" id="seeAllFeaturedBtn" type="button">See all</button>
+                </div>
+
+                <article class="featured-card" id="featuredCard">
+                  <div class="featured-glow" aria-hidden="true"></div>
+                  <div class="featured-top">
+                    <span class="editors-badge" id="featuredBadge">EDITOR'S PICK</span>
+                  </div>
+                  <div class="featured-bottom">
+                    <button class="featured-copy" id="featuredPlayArea" type="button">
+                      <h3 id="featuredTitle">Stories that move the world</h3>
+                      <p id="featuredMeta">Documentary · 4K available</p>
+                    </button>
+                    <button class="featured-dl-btn" id="featuredDownloadBtn" type="button">
+                      <span class="dl-label">Download</span>
+                      <svg class="dl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 4v11m0 0l-4-4m4 4l4-4" stroke-linecap="round" stroke-linejoin="round" />
+                        <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round" />
+                      </svg>
+                    </button>
+                  </div>
+                </article>
+              </section>
+
+              <!-- Trending Now -->
+              <section class="section-block" id="trendingSection">
+                <div class="section-header">
+                  <h2>Trending now</h2>
+                  <button class="section-link" id="viewMoreTrendingBtn" type="button">View more</button>
+                </div>
+
+                <div class="trending-grid" id="trendingGrid"></div>
+              </section>
+
+              <!-- Quick Access -->
+              <section class="section-block" id="quickAccessSection">
+                <div class="section-header">
+                  <h2>Quick access</h2>
+                </div>
+
+                <div class="quick-grid">
+                  <button class="quick-tile" data-quick="downloads" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <path d="M12 4v10m0 0l-3.5-3.5M12 14l3.5-3.5" stroke-linecap="round" stroke-linejoin="round" />
+                      <path d="M5 17v1.5A2.5 2.5 0 007.5 21h9a2.5 2.5 0 002.5-2.5V17" stroke-linecap="round" />
+                    </svg>
+                    <span>Downloads</span>
+                  </button>
+
+                  <button class="quick-tile" data-quick="audio" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <path d="M9 18V6l10-2v12" stroke-linecap="round" stroke-linejoin="round" />
+                      <circle cx="6.5" cy="18" r="2.5" />
+                      <circle cx="16.5" cy="16" r="2.5" />
+                    </svg>
+                    <span>Audio</span>
+                  </button>
+
+                  <button class="quick-tile" data-quick="livetv" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <circle cx="12" cy="12" r="2" fill="currentColor" />
+                      <path d="M8.5 8.5a5 5 0 000 7M15.5 8.5a5 5 0 010 7" stroke-linecap="round" />
+                      <path d="M5.5 5.5a9.5 9.5 0 000 13M18.5 5.5a9.5 9.5 0 010 13" stroke-linecap="round" />
+                    </svg>
+                    <span>Live TV</span>
+                  </button>
+
+                  <button class="quick-tile" data-quick="library" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <path
+                        d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"
+                        stroke-linejoin="round"
+                      />
+                      <path d="M12 11.5c-.6-.9-2-.9-2.5.1-.5.9.1 2 2.5 3.4 2.4-1.4 3-2.5 2.5-3.4-.5-1-1.9-1-2.5-.1z" />
+                    </svg>
+                    <span>Library</span>
+                  </button>
+                </div>
+              </section>
+            </section>
+
+            <!-- DISCOVER VIEW -->
+            <section class="tab-view" id="view-discover" data-view="discover" hidden>
+              <div class="subpage-header">
+                <p class="hero-eyebrow">EXPLORE CHANNELS</p>
+                <h2>Discover on Vibemate</h2>
+                <p class="subpage-subtitle">Curated releases, your imported files, and live radio channels.</p>
+              </div>
+
+              <div class="discover-section">
+                <div class="section-header">
+                  <h2>Live TV & Radio</h2>
+                  <span class="live-pill">● LIVE</span>
+                </div>
+                <div class="channel-list" id="liveChannelsList"></div>
+              </div>
+
+              <div class="discover-section">
+                <div class="section-header">
+                  <h2>All Releases</h2>
+                  <button class="section-link" id="discoverAddBtn" type="button">+ Add media</button>
+                </div>
+                <div class="discover-list" id="discoverList"></div>
+              </div>
+            </section>
+
+            <!-- DOWNLOADS VIEW -->
+            <section class="tab-view" id="view-downloads" data-view="downloads" hidden>
+              <div class="subpage-header">
+                <p class="hero-eyebrow">OFFLINE VAULT (INDEXEDDB)</p>
+                <h2>Downloads</h2>
+                <p class="subpage-subtitle" id="storageSummary">0 items saved · 0 MB used offline</p>
+              </div>
+
+              <div class="storage-card">
+                <div class="storage-row">
+                  <span>Offline Vault Usage</span>
+                  <span id="storagePercentLabel">0%</span>
+                </div>
+                <div class="storage-track">
+                  <div class="storage-fill" id="storageFill" style="width: 0%"></div>
+                </div>
+                <div class="storage-actions-row">
+                  <button class="inline-import-btn" id="downloadsImportBtn" type="button">
+                    + Import Local Video / Audio
+                  </button>
+                </div>
+              </div>
+
+              <div class="downloads-list" id="downloadsList"></div>
+            </section>
+
+            <!-- LIBRARY VIEW -->
+            <section class="tab-view" id="view-library" data-view="library" hidden>
+              <div class="subpage-header">
+                <p class="hero-eyebrow">YOUR COLLECTION</p>
+                <h2>Library</h2>
+                <p class="subpage-subtitle">Saved favorites, imported media, and playback history.</p>
+              </div>
+
+              <div class="library-stats">
+                <div class="stat-box">
+                  <strong id="libSavedCount">0</strong>
+                  <span>Favorites</span>
+                </div>
+                <div class="stat-box">
+                  <strong id="libOfflineCount">0</strong>
+                  <span>Offline</span>
+                </div>
+                <div class="stat-box">
+                  <strong id="libHistoryCount">0</strong>
+                  <span>Played</span>
+                </div>
+              </div>
+
+              <div class="section-header">
+                <h2>Saved Items</h2>
+                <button class="section-link" id="libraryImportBtn" type="button">+ Import</button>
+              </div>
+              <div class="library-list" id="libraryList"></div>
+            </section>
+
+            <!-- SETTINGS VIEW -->
+            <section class="tab-view" id="view-settings" data-view="settings" hidden>
+              <div class="subpage-header">
+                <p class="hero-eyebrow">PREFERENCES</p>
+                <h2>Settings</h2>
+                <p class="subpage-subtitle">Customize offline vault, quality, and playback behavior.</p>
+              </div>
+
+              <div class="settings-group">
+                <div class="setting-row">
+                  <div>
+                    <strong>Download over Wi-Fi only</strong>
+                    <p>Pause remote transfers when offline or metered</p>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="settingWifiOnly" checked />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+
+                <div class="setting-row">
+                  <div>
+                    <strong>Default Video Quality</strong>
+                    <p>Preferred resolution for offline saves</p>
+                  </div>
+                  <select id="settingQuality" class="setting-select" aria-label="Default video quality">
+                    <option value="4K">4K UHD</option>
+                    <option value="1080p">1080p HD</option>
+                    <option value="720p">720p Saver</option>
+                  </select>
+                </div>
+
+                <div class="setting-row">
+                  <div>
+                    <strong>Lossless Audio Mode</strong>
+                    <p>Enable Web Audio spectrum & high-clarity synth</p>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="settingLossless" checked />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+
+                <div class="setting-row">
+                  <div>
+                    <strong>Clear Offline Vault</strong>
+                    <p>Remove all cached media blobs from IndexedDB</p>
+                  </div>
+                  <button class="danger-btn" id="clearDownloadsBtn" type="button">Clear</button>
+                </div>
+              </div>
+
+              <p class="version-note" id="swStatusNote">Vibemate v2.0 · Offline Vault & Media Engine active</p>
+            </section>
+          </main>
+
+          <!-- Mini Player Bar -->
+          <div class="mini-player" id="miniPlayer" hidden>
+            <button class="mini-player-main" id="miniPlayerOpenBtn" type="button">
+              <span class="mini-thumb" id="miniThumb"></span>
+              <span class="mini-info">
+                <strong id="miniTitle">City Lights — After Dark</strong>
+                <small id="miniMeta">Playing · 4K</small>
+              </span>
+            </button>
+            <button class="mini-action-btn" id="miniPlayPauseBtn" type="button" aria-label="Play or pause">
+              <svg id="miniPlayIcon" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 6h3v12H8V6zm5 0h3v12h-3V6z" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Bottom Navigation Bar -->
+          <nav class="bottom-nav" aria-label="Primary navigation">
+            <button class="nav-item active" data-tab="home" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                <path
+                  d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 01-1.5 1.5h-4v-5.5h-5v5.5h-4A1.5 1.5 0 014 19v-8.5z"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span>Home</span>
+            </button>
+
+            <button class="nav-item" data-tab="discover" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                <circle cx="12" cy="12" r="8.5" />
+                <path d="M14.8 9.2l-2 4.8-4.8 2 2-4.8 4.8-2z" stroke-linejoin="round" />
+              </svg>
+              <span>Discover</span>
+            </button>
+
+            <button class="nav-item" data-tab="downloads" type="button">
+              <span class="nav-icon-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                  <path d="M12 4v10m0 0l-3.5-3.5M12 14l3.5-3.5" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M5 17v1.5A2.5 2.5 0 007.5 21h9a2.5 2.5 0 002.5-2.5V17" stroke-linecap="round" />
+                </svg>
+                <span class="nav-badge" id="downloadsBadge" hidden>0</span>
+              </span>
+              <span>Downloads</span>
+            </button>
+
+            <button class="nav-item" data-tab="library" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                <path d="M6 5v14M10 5v14M14 5l4 14M18 5v14" stroke-linecap="round" />
+              </svg>
+              <span>Library</span>
+            </button>
+
+            <button class="nav-item" data-tab="settings" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                <circle cx="12" cy="12" r="3" />
+                <path
+                  d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"
+                />
+              </svg>
+              <span>Settings</span>
+            </button>
+          </nav>
+
+          <!-- Full Media Player Modal Sheet -->
+          <div class="player-sheet" id="playerSheet" hidden aria-modal="true" role="dialog" aria-label="Media Player">
+            <div class="sheet-header">
+              <button class="sheet-icon-btn" id="closePlayerBtn" type="button" aria-label="Close player">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+              <span class="sheet-context" id="playerContextLabel">NOW PLAYING</span>
+              <span class="quality-chip" id="playerQualityBadge">4K</span>
+            </div>
+
+            <div class="player-stage">
+              <video id="playerVideo" playsinline hidden></video>
+              <audio id="playerAudio" hidden></audio>
+              <canvas id="visualizerCanvas" width="340" height="190"></canvas>
+              <div class="stage-overlay">
+                <span class="stage-tag" id="playerCategoryTag">DOCUMENTARY</span>
+                <span class="stage-source" id="playerSourceTag">Vibemate Audio</span>
+              </div>
+            </div>
+
+            <div class="player-details">
+              <h3 id="playerTitle">Stories that move the world</h3>
+              <p id="playerSubtitle">Vibemate Originals · 4K available</p>
+            </div>
+
+            <div class="scrubber-wrap">
+              <input type="range" id="playerScrubber" min="0" max="1000" value="0" aria-label="Playback progress" />
+              <div class="time-row">
+                <span id="currentTimeLabel">0:00</span>
+                <span id="totalTimeLabel">0:24</span>
+              </div>
+            </div>
+
+            <div class="player-controls">
+              <button class="ctrl-btn" id="skipBackBtn" type="button" aria-label="Rewind 10 seconds">-10s</button>
+              <button class="ctrl-play-btn" id="mainPlayPauseBtn" type="button" aria-label="Play or pause">
+                <svg id="mainPlayIcon" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M8 6h3v12H8V6zm5 0h3v12h-3V6z" />
+                </svg>
+              </button>
+              <button class="ctrl-btn" id="skipForwardBtn" type="button" aria-label="Forward 10 seconds">+10s</button>
+            </div>
+
+            <!-- Real Volume & Playback Speed Controls -->
+            <div class="audio-bar">
+              <button class="mute-btn" id="muteBtn" type="button" aria-label="Mute or unmute">🔊</button>
+              <input
+                type="range"
+                id="volumeSlider"
+                min="0"
+                max="100"
+                value="85"
+                aria-label="Volume"
+              />
+              <button class="speed-btn" id="speedBtn" type="button" aria-label="Playback speed">1x</button>
+            </div>
+
+            <div class="player-actions">
+              <button class="action-pill" id="playerSaveBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                  <path
+                    d="M12 20.5s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10.5c0 5.6-7 10-7 10z"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                <span id="playerSaveLabel">Save</span>
+              </button>
+
+              <button class="action-pill primary" id="playerDownloadBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                  <path d="M12 4v10m0 0l-3.5-3.5M12 14l3.5-3.5" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M5 17v1.5A2.5 2.5 0 007.5 21h9a2.5 2.5 0 002.5-2.5V17" stroke-linecap="round" />
+                </svg>
+                <span id="playerDownloadLabel">Download</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Import Local Media / Add URL Modal Sheet -->
+          <div class="modal-sheet" id="importSheet" hidden aria-modal="true" role="dialog" aria-label="Import Media">
+            <div class="sheet-header">
+              <button class="sheet-icon-btn" id="closeImportBtn" type="button" aria-label="Close import dialog">
+                ×
+              </button>
+              <span class="sheet-context">ADD TO VIBEMATE</span>
+              <span style="width: 34px"></span>
+            </div>
+
+            <div class="modal-body">
+              <label class="drop-zone" id="fileDropZone" for="localFileInput">
+                <input
+                  type="file"
+                  id="localFileInput"
+                  accept="video/*,audio/*"
+                  multiple
+                  hidden
+                />
+                <strong>Choose Video or Audio from Device</strong>
+                <span>MP4, WebM, MP3, WAV, M4A — saved straight into your Offline Vault</span>
+              </label>
+
+              <div class="divider-label">OR ADD BY DIRECT MEDIA URL</div>
+
+              <form id="addUrlForm" class="url-form">
+                <input
+                  type="text"
+                  id="urlTitleInput"
+                  placeholder="Title (e.g. Roadtrip Mix)"
+                  required
+                />
+                <input
+                  type="url"
+                  id="urlSourceInput"
+                  placeholder="https://example.com/video.mp4 or .mp3"
+                  required
+                />
+                <select id="urlCategorySelect" aria-label="Category">
+                  <option value="Music">Music</option>
+                  <option value="Movies">Movies</option>
+                  <option value="Sports">Sports</option>
+                  <option value="News">News</option>
+                </select>
+                <button type="submit" class="primary-submit-btn">Add & Save to Library</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Profile Modal Sheet -->
+          <div class="modal-sheet" id="profileSheet" hidden aria-modal="true" role="dialog" aria-label="Profile">
+            <div class="sheet-header">
+              <button class="sheet-icon-btn" id="closeProfileBtn" type="button" aria-label="Close profile">×</button>
+              <span class="sheet-context">PROFILE</span>
+              <span style="width: 34px"></span>
+            </div>
+            <div class="modal-body">
+              <div class="profile-card">
+                <div class="avatar-lg" id="profileAvatarPreview">VM</div>
+                <p id="profileConnectionText">Online · Offline Vault ready</p>
+              </div>
+              <form id="profileForm" class="url-form">
+                <label class="field-label" for="profileNameInput">Display Name</label>
+                <input type="text" id="profileNameInput" maxlength="24" value="Vibemate Member" />
+                <label class="field-label" for="profileInitialsInput">Avatar Initials (2 letters)</label>
+                <input type="text" id="profileInitialsInput" maxlength="2" value="VM" />
+                <button type="submit" class="primary-submit-btn">Save Profile</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Toast Notification -->
+          <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/media-engine.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>

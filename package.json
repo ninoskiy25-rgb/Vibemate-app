@@ -1,0 +1,11 @@
+{
+  "name": "vibemate-app",
+  "version": "1.0.0",
+  "description": "Vibemate — Your Offline World. Save what you love. Watch anywhere.",
+  "main": "index.html",
+  "scripts": {
+    "start": "npx serve ."
+  },
+  "keywords": ["vibemate", "media", "offline", "streaming", "pwa"],
+  "license": "MIT"
+}
