@@ -222,8 +222,8 @@ window.VibemateStorage = (() => {
         await saveBlob(item.id, blob, { mimeType });
         onProgress(100);
         return await getBlobRecord(item.id);
-      } catch {
-        // Fallback below if network/CORS blocks remote stream
+      } catch (error) {
+        throw new Error(`Unable to save remote media: ${error.message || 'network or CORS error'}`);
       }
     }
 

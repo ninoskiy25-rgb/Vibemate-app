@@ -41,11 +41,25 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return structuredClone(defaultState);
       const parsed = JSON.parse(raw);
+      const validTabs = ['home', 'discover', 'downloads', 'library', 'settings'];
+      const validCategories = ['For you', 'Music', 'Movies', 'Sports', 'News'];
       return {
         ...structuredClone(defaultState),
         ...parsed,
+        activeTab: validTabs.includes(parsed.activeTab) ? parsed.activeTab : 'home',
+        activeCategory: validCategories.includes(parsed.activeCategory) ? parsed.activeCategory : 'For you',
+        searchQuery: typeof parsed.searchQuery === 'string' ? parsed.searchQuery : '',
+        downloads: Array.isArray(parsed.downloads) ? parsed.downloads : [],
+        favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [...defaultState.favorites],
+        history: Array.isArray(parsed.history) ? parsed.history : [],
         profile: { ...defaultState.profile, ...(parsed.profile || {}) },
-        settings: { ...defaultState.settings, ...(parsed.settings || {}) },
+        settings: {
+          ...defaultState.settings,
+          ...(parsed.settings || {}),
+          quality: ['4K', '1080p', '720p'].includes(parsed.settings?.quality)
+            ? parsed.settings.quality
+            : defaultState.settings.quality,
+        },
       };
     } catch {
       return structuredClone(defaultState);
@@ -196,6 +210,16 @@
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;',
+    })[char]);
+  }
+
   function getDownloadEntry(id) {
     return state.downloads.find((d) => d.id === id) || null;
   }
@@ -257,12 +281,23 @@
   }
 
   async function removeDownload(id) {
-    await Vault.deleteBlob(id);
-    state.downloads = state.downloads.filter((d) => d.id !== id);
-    saveState();
-    renderAll();
-    updatePlayerDownloadButton();
-    showToast('Removed from Offline Vault');
+    try {
+      const item = findItemById(id);
+      await Vault.deleteBlob(id);
+      state.downloads = state.downloads.filter((d) => d.id !== id);
+      if (item?.isLocal) {
+        await Vault.deleteCustomItem(id);
+        customItems = customItems.filter((customItem) => customItem.id !== id);
+        state.favorites = state.favorites.filter((favoriteId) => favoriteId !== id);
+        state.history = state.history.filter((historyId) => historyId !== id);
+      }
+      saveState();
+      renderAll();
+      updatePlayerDownloadButton();
+      showToast(item?.isLocal ? 'Imported media removed' : 'Removed from Offline Vault');
+    } catch {
+      showToast('Could not remove this item from the Offline Vault');
+    }
   }
 
   async function exportDownload(id) {
@@ -436,17 +471,17 @@
     el.trendingGrid.innerHTML = items
       .map(
         (item) => `
-      <button class="media-card" data-play-id="${item.id}" type="button">
-        <div class="media-thumb ${item.variant || ''}">
-          <span class="media-format-badge">${item.format}</span>
+      <button class="media-card" data-play-id="${escapeHtml(item.id)}" type="button">
+        <div class="media-thumb ${escapeHtml(item.variant || '')}">
+          <span class="media-format-badge">${escapeHtml(item.format)}</span>
           <span class="thumb-play-btn" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="currentColor">
               <path d="M8.5 6.8v10.4L17.5 12 8.5 6.8z" />
             </svg>
           </span>
         </div>
-        <div class="media-title">${item.title}</div>
-        <div class="media-meta">${item.views} · ${item.durationLabel}</div>
+        <div class="media-title">${escapeHtml(item.title)}</div>
+        <div class="media-meta">${escapeHtml(item.views)} · ${escapeHtml(item.durationLabel)}</div>
       </button>
     `
       )
@@ -460,11 +495,11 @@
       <div class="row-card">
         <div class="row-thumb">LIVE</div>
         <div class="row-info">
-          <strong>${ch.title}</strong>
-          <span>${ch.creator} · ${ch.views}</span>
+          <strong>${escapeHtml(ch.title)}</strong>
+          <span>${escapeHtml(ch.creator)} · ${escapeHtml(ch.views)}</span>
         </div>
         <div class="row-actions">
-          <button class="icon-chip-btn" data-play-id="${ch.id}" type="button" aria-label="Play ${ch.title}">
+          <button class="icon-chip-btn" data-play-id="${escapeHtml(ch.id)}" type="button" aria-label="Play ${escapeHtml(ch.title)}">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 6.8v10.4L17.5 12 8.5 6.8z" /></svg>
           </button>
         </div>
@@ -480,16 +515,16 @@
         const dlText = dl?.status === 'completed' ? '✓' : '↓';
         return `
       <div class="row-card">
-        <div class="row-thumb">${item.format}</div>
+          <div class="row-thumb">${escapeHtml(item.format)}</div>
         <div class="row-info">
-          <strong>${item.title}</strong>
-          <span>${item.creator} · ${item.durationLabel}</span>
+          <strong>${escapeHtml(item.title)}</strong>
+          <span>${escapeHtml(item.creator)} · ${escapeHtml(item.durationLabel)}</span>
         </div>
         <div class="row-actions">
-          <button class="icon-chip-btn" data-dl-id="${item.id}" type="button" aria-label="Download ${item.title}">
+          <button class="icon-chip-btn" data-dl-id="${escapeHtml(item.id)}" type="button" aria-label="Download ${escapeHtml(item.title)}">
             <span style="font-size:12px;font-weight:700">${dlText}</span>
           </button>
-          <button class="icon-chip-btn" data-play-id="${item.id}" type="button" aria-label="Play ${item.title}">
+          <button class="icon-chip-btn" data-play-id="${escapeHtml(item.id)}" type="button" aria-label="Play ${escapeHtml(item.title)}">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 6.8v10.4L17.5 12 8.5 6.8z" /></svg>
           </button>
         </div>
@@ -532,9 +567,9 @@
       .map(
         ({ item, status, progress, sizeBytes }) => `
       <div class="row-card">
-        <div class="row-thumb">${item.format}</div>
+        <div class="row-thumb">${escapeHtml(item.format)}</div>
         <div class="row-info">
-          <strong>${item.title}</strong>
+            <strong>${escapeHtml(item.title)}</strong>
           <span>${status === 'completed' ? `${formatBytes(sizeBytes)} · Ready offline` : `Saving · ${progress}%`}</span>
           ${
             status === 'downloading'
@@ -545,13 +580,13 @@
         <div class="row-actions">
           ${
             status === 'completed'
-              ? `<button class="icon-chip-btn" data-export-dl="${item.id}" type="button" title="Save file to device" aria-label="Export ${item.title}">⤓</button>`
+              ? `<button class="icon-chip-btn" data-export-dl="${escapeHtml(item.id)}" type="button" title="Save file to device" aria-label="Export ${escapeHtml(item.title)}">⤓</button>`
               : ''
           }
-          <button class="icon-chip-btn" data-play-id="${item.id}" type="button" aria-label="Play ${item.title}">
+          <button class="icon-chip-btn" data-play-id="${escapeHtml(item.id)}" type="button" aria-label="Play ${escapeHtml(item.title)}">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 6.8v10.4L17.5 12 8.5 6.8z" /></svg>
           </button>
-          <button class="icon-chip-btn" data-remove-dl="${item.id}" type="button" aria-label="Delete ${item.title}">
+          <button class="icon-chip-btn" data-remove-dl="${escapeHtml(item.id)}" type="button" aria-label="Delete ${escapeHtml(item.title)}">
             ×
           </button>
         </div>
@@ -584,16 +619,16 @@
       .map(
         (item) => `
       <div class="row-card">
-        <div class="row-thumb">${item.format}</div>
+        <div class="row-thumb">${escapeHtml(item.format)}</div>
         <div class="row-info">
-          <strong>${item.title}</strong>
-          <span>${item.creator} · ${item.durationLabel}</span>
+          <strong>${escapeHtml(item.title)}</strong>
+          <span>${escapeHtml(item.creator)} · ${escapeHtml(item.durationLabel)}</span>
         </div>
         <div class="row-actions">
-          <button class="icon-chip-btn" data-play-id="${item.id}" type="button" aria-label="Play ${item.title}">
+          <button class="icon-chip-btn" data-play-id="${escapeHtml(item.id)}" type="button" aria-label="Play ${escapeHtml(item.title)}">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 6.8v10.4L17.5 12 8.5 6.8z" /></svg>
           </button>
-          <button class="icon-chip-btn" data-fav-id="${item.id}" type="button" aria-label="Unsave ${item.title}">
+          <button class="icon-chip-btn" data-fav-id="${escapeHtml(item.id)}" type="button" aria-label="Unsave ${escapeHtml(item.title)}">
             ♥
           </button>
         </div>
@@ -673,6 +708,11 @@
     onSourceReady: ({ sourceOrigin }) => {
       el.playerSourceTag.textContent = sourceOrigin;
     },
+    onError: () => {
+      playerState.isPlaying = false;
+      updatePlayIcons();
+      showToast('This media could not be played. Check the file or stream URL.');
+    },
   });
 
   async function openPlayer(id) {
@@ -707,13 +747,17 @@
     updatePlayerSaveButton();
     updatePlayerDownloadButton();
 
-    await Engine.loadAndPlay(item, {
-      videoEl: el.playerVideo,
-      audioEl: el.playerAudio,
-      canvasEl: el.visualizerCanvas,
-      volume: playerState.isMuted ? 0 : playerState.volume,
-      rate: playerState.rate,
-    });
+    try {
+      await Engine.loadAndPlay(item, {
+        videoEl: el.playerVideo,
+        audioEl: el.playerAudio,
+        canvasEl: el.visualizerCanvas,
+        volume: playerState.isMuted ? 0 : playerState.volume,
+        rate: playerState.rate,
+      });
+    } catch {
+      showToast('Unable to load this media. Your Offline Vault may be unavailable.');
+    }
   }
 
   // Event Bindings
@@ -753,6 +797,17 @@
     const mediaUrl = el.urlSourceInput.value.trim();
     const category = el.urlCategorySelect.value;
     if (!title || !mediaUrl) return;
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(mediaUrl);
+    } catch {
+      showToast('Enter a valid media URL');
+      return;
+    }
+    if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+      showToast('Media URLs must use HTTP or HTTPS');
+      return;
+    }
 
     const isAudio = /\.(mp3|wav|ogg|m4a|flac)(\?|$)/i.test(mediaUrl) || category === 'Music';
     const id = `url-${Date.now()}`;
@@ -810,6 +865,7 @@
     const pill = e.target.closest('.cat-pill');
     if (!pill) return;
     state.activeCategory = pill.dataset.category;
+    saveState();
     document.querySelectorAll('.cat-pill').forEach((p) => {
       const active = p === pill;
       p.classList.toggle('active', active);
@@ -821,6 +877,7 @@
 
   el.searchInput.addEventListener('input', () => {
     state.searchQuery = el.searchInput.value;
+    saveState();
     el.searchClearBtn.hidden = !state.searchQuery;
     renderHomeTrending();
   });
@@ -837,6 +894,7 @@
   el.searchClearBtn.addEventListener('click', () => {
     el.searchInput.value = '';
     state.searchQuery = '';
+    saveState();
     el.searchClearBtn.hidden = true;
     renderHomeTrending();
   });
@@ -844,6 +902,7 @@
   el.resetSearchLink.addEventListener('click', () => {
     el.searchInput.value = '';
     state.searchQuery = '';
+    saveState();
     el.searchClearBtn.hidden = true;
     renderHomeTrending();
   });
@@ -981,11 +1040,22 @@
   });
 
   el.clearDownloadsBtn.addEventListener('click', async () => {
-    await Vault.clearAllBlobs();
-    state.downloads = [];
-    saveState();
-    renderAll();
-    showToast('Offline Vault cleared');
+    try {
+      await Vault.clearAllBlobs();
+      const localItems = customItems.filter((item) => item.isLocal);
+      await Promise.all(localItems.map((item) => Vault.deleteCustomItem(item.id)));
+      const localIds = new Set(localItems.map((item) => item.id));
+      customItems = customItems.filter((item) => !item.isLocal);
+      state.downloads = [];
+      state.favorites = state.favorites.filter((id) => !localIds.has(id));
+      state.history = state.history.filter((id) => !localIds.has(id));
+      saveState();
+      renderAll();
+      updatePlayerDownloadButton();
+      showToast('Offline Vault cleared');
+    } catch {
+      showToast('Could not clear the Offline Vault');
+    }
   });
 
   window.addEventListener('online', updateNetworkIndicator);
@@ -1005,20 +1075,26 @@
     try {
       customItems = await Vault.listCustomItems();
       const blobs = await Vault.listBlobsMeta();
-      // Reconcile stored blobs with downloads list
-      blobs.forEach((b) => {
-        const existing = getDownloadEntry(b.id);
-        if (existing) {
-          existing.status = 'completed';
-          existing.progress = 100;
-          existing.sizeBytes = b.sizeBytes;
-        }
-      });
+      // IndexedDB is the source of truth; discard interrupted or stale download state.
+      state.downloads = blobs.map((blob) => ({
+        id: blob.id,
+        status: 'completed',
+        progress: 100,
+        sizeBytes: blob.sizeBytes || 0,
+      }));
+      saveState();
     } catch {
       customItems = [];
     }
 
     updateNetworkIndicator();
+    el.searchInput.value = state.searchQuery;
+    el.searchClearBtn.hidden = !state.searchQuery;
+    document.querySelectorAll('.cat-pill').forEach((pill) => {
+      const active = pill.dataset.category === state.activeCategory;
+      pill.classList.toggle('active', active);
+      pill.setAttribute('aria-selected', String(active));
+    });
     switchTab(state.activeTab || 'home');
     renderAll();
   }

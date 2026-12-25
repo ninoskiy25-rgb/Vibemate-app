@@ -25,3 +25,14 @@ powershell -ExecutionPolicy Bypass -File .\start-vibemate.ps1
 ```
 
 Then open **http://127.0.0.1:5500/**.
+
+## Publish a live prototype on GitHub Pages
+
+This repository includes a GitHub Actions workflow that publishes the static app whenever a commit is pushed to `main`.
+
+1. Push the project to the GitHub repository's `main` branch.
+2. In the repository, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**.
+3. Open the **Actions** tab and wait for **Deploy Vibemate to GitHub Pages** to finish.
+4. Use the published URL shown in the deployment job. For this repository, it should be `https://ninoskiy25-rgb.github.io/Vibemate-app/`.
+
+Future pushes to `main` redeploy the prototype automatically. This is a browser-only prototype: media and profile data are stored in each visitor's browser, and there is no shared account system or server-side database. Direct media URLs also need to allow browser playback and cross-origin downloads (CORS).

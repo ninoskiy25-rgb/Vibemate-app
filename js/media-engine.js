@@ -7,11 +7,13 @@ window.VibemateMediaEngine = (() => {
   let mediaEl = null; // points to <video> or <audio>
   let animFrame = null;
   let fallbackPhase = 0;
+  let loadToken = 0;
 
   const callbacks = {
     onTimeUpdate: () => {},
     onStateChange: () => {},
     onSourceReady: () => {},
+    onError: () => {},
   };
 
   function ensureAudioContext() {
@@ -121,6 +123,7 @@ window.VibemateMediaEngine = (() => {
   }
 
   async function loadAndPlay(item, { videoEl, audioEl, canvasEl, volume = 0.85, rate = 1 }) {
+    const token = ++loadToken;
     // Pause previous element
     if (mediaEl) {
       mediaEl.pause();
@@ -130,6 +133,7 @@ window.VibemateMediaEngine = (() => {
 
     // Determine source: 1) IndexedDB offline blob, 2) remote URL, 3) built-in synthesized WAV blob
     const cached = await window.VibemateStorage.getBlobRecord(item.id);
+    if (token !== loadToken) return;
     let srcUrl = '';
     let isVideo = false;
     let sourceOrigin = 'Built-in Synth';
@@ -191,6 +195,9 @@ window.VibemateMediaEngine = (() => {
       el.addEventListener('ended', () => {
         if (el === mediaEl) callbacks.onStateChange(false);
       });
+      el.addEventListener('error', () => {
+        if (el === mediaEl) callbacks.onError(el.error);
+      });
     });
 
     if (sourceOrigin !== 'Stream') {
@@ -202,8 +209,9 @@ window.VibemateMediaEngine = (() => {
 
     try {
       await mediaEl.play();
-    } catch {
+    } catch (error) {
       callbacks.onStateChange(false);
+      callbacks.onError(error);
     }
   }
 

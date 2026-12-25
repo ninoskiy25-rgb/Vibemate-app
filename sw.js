@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vibemate-shell-v2';
+const CACHE_NAME = 'vibemate-shell-v4';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const SHELL_ASSETS = [
   './js/media-engine.js',
   './js/app.js',
 ];
+const SHELL_URLS = new Set(SHELL_ASSETS.map((asset) => new URL(asset, self.location.href).href));
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -35,16 +36,27 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request).catch(async () =>
+        (await caches.match('./index.html')) || Response.error()
+      )
+    );
+    return;
+  }
+
+  // Cache only the app shell. Media downloads are managed by IndexedDB and can be very large.
+  if (!SHELL_URLS.has(url.href)) return;
+
   event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request).then((response) => {
-        if (response && response.status === 200) {
+    fetch(request)
+      .then((response) => {
+        if (response && response.ok) {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)));
         }
         return response;
-      });
-    })
+      })
+      .catch(async () => (await caches.match(request)) || Response.error())
   );
 });
